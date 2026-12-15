@@ -1,0 +1,313 @@
+<div id="mvf-fusion-demo">
+  <meta charset="utf-8" />
+  <h3>融合原型交互演示 — 仿真会话 20261031_s99_simdemo（非实验数据）</h3>
+  <div class="viz-controls" role="group" aria-label="播放控制">
+    <button type="button" class="btn btn-primary btn-sm" id="mfd-play" aria-pressed="false">播放</button>
+    <label class="form-label text-small" for="mfd-frame" style="margin:0">帧</label>
+    <input type="range" class="form-range" id="mfd-frame" min="0" max="149" value="0" step="1" style="width:280px" aria-label="帧号" />
+    <span class="text-small tabular-nums" id="mfd-frame-label">000 / 149</span>
+    <span class="viz-badge" id="mfd-occ-badge">—</span>
+    <label class="form-check" style="margin:0"><input type="checkbox" class="form-check-input" id="mfd-truth" checked /><span class="form-check-label text-small">显示真值</span></label>
+  </div>
+  <div id="mfd-map-wrap" style="max-width:560px">
+    <svg id="mfd-map" role="img" aria-label="芯片平面液滴地图，含电极网格、液滴实测/预测/未知状态与来源相机">
+      <desc>芯片 32mm 见方，128×128 电极 @0.25mm。两滴液滴按状态显示：实心=实测，空心虚线=预测，灰=未知；标注来源相机。</desc>
+    </svg>
+  </div>
+  <svg id="mfd-timeline" role="img" aria-label="时间轴：遮挡带与两滴液滴的 observed/predicted/unknown 状态阶跃，点击或拖动跳转">
+    <desc>横轴帧号 0-149；橙带=C3 被挡（C5 接续），红带=全遮挡。</desc>
+  </svg>
+  <p class="text-small" id="mfd-detail" style="margin:4px 0 0"></p>
+  <p class="text-small text-muted" style="margin:2px 0 0">蓝/绿=液滴 D1/D2；灰叉=仿真真值位置；实心=实测、空心虚线=预测、灰=未知；悬停液滴看详情。</p>
+</div>
+<style>
+#mvf-fusion-demo { font-size: var(--font-size-base); }
+#mvf-fusion-demo svg { display: block; width: 100%; }
+#mvf-fusion-demo .grid-line { stroke: var(--border); stroke-width: 0.6; opacity: 0.55; }
+#mvf-fusion-demo .chip-frame { fill: none; stroke: var(--border); stroke-width: 1.2; }
+#mvf-fusion-demo text { fill: var(--foreground); font-size: 12px; }
+#mvf-fusion-demo text.axis-title { fill: var(--muted-foreground); }
+#mvf-fusion-demo .trail { fill: none; stroke-width: 1.6; opacity: 0.55; }
+#mvf-fusion-demo .truth-mark { stroke: var(--muted-foreground); stroke-width: 1.2; }
+#mvf-fusion-demo .occ-band { stroke: none; }
+#mvf-fusion-demo .tl-guide { stroke: var(--muted-foreground); stroke-width: 1; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script>
+(function () {
+  const DATA = __DATA__;
+
+  const root = document.getElementById("mvf-fusion-demo");
+  const mapSvg = d3.select(root.querySelector("#mfd-map"));
+  const tlSvg = d3.select(root.querySelector("#mfd-timeline"));
+  const playBtn = root.querySelector("#mfd-play");
+  const slider = root.querySelector("#mfd-frame");
+  const frameLabel = root.querySelector("#mfd-frame-label");
+  const occBadge = root.querySelector("#mfd-occ-badge");
+  const detailEl = root.querySelector("#mfd-detail");
+  const truthToggle = root.querySelector("#mfd-truth");
+  const mapWrap = root.querySelector("#mfd-map-wrap");
+
+  slider.max = DATA.nFrames - 1;
+  const STATUS = { observed: 2, predicted: 1, unknown: 0 };
+  const STATUS_NAME = ["unknown", "predicted", "observed"];
+  const CHIP = DATA.chip;
+  const seriesVar = ["--viz-series-1", "--viz-series-2"];
+
+  function cssVar(name) {
+    return getComputedStyle(root).getPropertyValue(name).trim() || "#888";
+  }
+  function truthAt(dropIdx, f) {
+    const wp = DATA.drops[dropIdx].wp;
+    const t = f / DATA.fps;
+    if (t <= wp[0][0]) return [wp[0][1], wp[0][2]];
+    if (t >= wp[wp.length - 1][0]) return [wp[wp.length - 1][1], wp[wp.length - 1][2]];
+    for (let i = 0; i < wp.length - 1; i++) {
+      if (t >= wp[i][0] && t <= wp[i + 1][0]) {
+        const k = (t - wp[i][0]) / (wp[i + 1][0] - wp[i][0]);
+        return [wp[i][1] + k * (wp[i + 1][1] - wp[i][1]),
+                wp[i][2] + k * (wp[i + 1][2] - wp[i][2])];
+      }
+    }
+    return [wp[0][1], wp[0][2]];
+  }
+  function occAt(f) {
+    const c3 = DATA.occ.C3 && f >= DATA.occ.C3[0] && f <= DATA.occ.C3[1];
+    const c5 = DATA.occ.C5 && f >= DATA.occ.C5[0] && f <= DATA.occ.C5[1];
+    return { c3: c3, c5: c5 };
+  }
+
+  // ---- 地图 ----
+  const MAP_H = 470, M = { l: 44, r: 14, t: 10, b: 34 };
+  let mapW = 560;
+  const xScale = d3.scaleLinear().domain([0, CHIP]).range([M.l, M.l + 1]);
+  const yScale = d3.scaleLinear().domain([0, CHIP]).range([0, 0]);
+  let plotW = 1, plotH = 1;
+  function sizeMap() {
+    mapW = mapWrap.clientWidth || 560;
+    plotW = mapW - M.l - M.r;
+    plotH = Math.min(plotW, MAP_H - M.t - M.b);
+    mapSvg.attr("viewBox", "0 0 " + mapW + " " + (plotH + M.t + M.b));
+    xScale.range([M.l, M.l + plotW]);
+    yScale.domain([0, CHIP]).range([M.t + plotH, M.t]);
+    drawMap();
+    drawFrame(current, false);
+  }
+  function drawMap() {
+    mapSvg.selectAll("*").remove();
+    const g = mapSvg.append("g");
+    const step = 1;
+    for (let v = 0; v <= CHIP + 1e-9; v += step) {
+      g.append("line").attr("class", "grid-line")
+        .attr("x1", xScale(v)).attr("x2", xScale(v))
+        .attr("y1", yScale(0)).attr("y2", yScale(CHIP));
+      g.append("line").attr("class", "grid-line")
+        .attr("x1", xScale(0)).attr("x2", xScale(CHIP))
+        .attr("y1", yScale(v)).attr("y2", yScale(v));
+    }
+    g.append("rect").attr("class", "chip-frame")
+      .attr("x", xScale(0)).attr("y", yScale(CHIP))
+      .attr("width", plotW).attr("height", plotH);
+    g.append("text").attr("class", "axis-title").attr("text-anchor", "middle")
+      .attr("x", M.l + plotW / 2).attr("y", M.t + plotH + 22)
+      .attr("data-axis", "x").text("芯片 X (mm)");
+    g.append("text").attr("class", "axis-title").attr("text-anchor", "middle")
+      .attr("transform", "translate(14," + (M.t + plotH / 2) + ") rotate(-90)")
+      .attr("data-axis", "y").text("芯片 Y (mm)");
+    // 静态图层顺序：轨迹尾迹 → 液滴（每帧重画液滴层）
+    mapSvg.append("g").attr("id", "mfd-trails");
+    mapSvg.append("g").attr("id", "mfd-drops");
+  }
+
+  // ---- 时间轴 ----
+  const TL_H = 118, TM = { l: 78, r: 14, t: 16, b: 26 };
+  let tlW = 560;
+  const fScale = d3.scaleLinear().domain([0, DATA.nFrames - 1]).range([0, 1]);
+  function sizeTimeline() {
+    tlW = root.clientWidth || 560;
+    tlSvg.attr("viewBox", "0 0 " + tlW + " " + TL_H);
+    fScale.range([TM.l, tlW - TM.r]);
+    drawTimeline();
+    drawFrame(current, false);
+  }
+  function drawTimeline() {
+    tlSvg.selectAll("*").remove();
+    const g = tlSvg.append("g");
+    // 遮挡带（时间域）
+    const bandH = TL_H - TM.t - TM.b;
+    if (DATA.occ.C3) {
+      g.append("rect").attr("class", "occ-band")
+        .attr("x", fScale(DATA.occ.C3[0])).attr("y", TM.t)
+        .attr("width", fScale(DATA.occ.C3[1]) - fScale(DATA.occ.C3[0]))
+        .attr("height", bandH)
+        .attr("fill", cssVar("--orange")).attr("opacity", 0.14);
+    }
+    if (DATA.occ.C5) {
+      g.append("rect").attr("class", "occ-band")
+        .attr("x", fScale(DATA.occ.C5[0])).attr("y", TM.t)
+        .attr("width", fScale(DATA.occ.C5[1]) - fScale(DATA.occ.C5[0]))
+        .attr("height", bandH)
+        .attr("fill", cssVar("--red")).attr("opacity", 0.16);
+    }
+    // 状态阶跃
+    const yFor = s => TM.t + bandH * (1 - STATUS[s] / 2 * 0.86 - 0.07);
+    DATA.tracks.forEach(function (tr, i) {
+      const pts = tr.states.map(function (st) {
+        return [fScale(st[0]), yFor(STATUS_NAME[st[1]])];
+      });
+      const line = d3.line();
+      g.append("path").attr("d", line(pts)).attr("fill", "none")
+        .attr("stroke", cssVar(seriesVar[i])).attr("stroke-width", 1.6)
+        .attr("opacity", 0.9);
+    });
+    // 轴
+    const tickStep = Math.ceil(DATA.nFrames / 8 / 10) * 10;
+    for (let f = 0; f <= DATA.nFrames - 1; f += tickStep) {
+      g.append("line").attr("x1", fScale(f)).attr("x2", fScale(f))
+        .attr("y1", TM.t + bandH).attr("y2", TM.t + bandH + 4)
+        .attr("stroke", cssVar("--border"));
+      g.append("text").attr("text-anchor", "middle")
+        .attr("x", fScale(f)).attr("y", TM.t + bandH + 16)
+        .text(String(f));
+    }
+    [["observed", 2], ["predicted", 1], ["unknown", 0]].forEach(function (p) {
+      g.append("text").attr("text-anchor", "end")
+        .attr("x", TM.l - 8).attr("y", yFor(p[0]) + 4)
+        .attr("font-size", "11px").text(p[0]);
+    });
+    g.append("text").attr("class", "axis-title")
+      .attr("x", tlW - TM.r).attr("y", TL_H - 2).attr("text-anchor", "end")
+      .text("帧号");
+    // 播放头 + 点击跳转
+    const hit = g.append("rect")
+      .attr("x", TM.l).attr("y", TM.t)
+      .attr("width", tlW - TM.r - TM.l).attr("height", bandH)
+      .attr("fill", "transparent").attr("class", "cursor-interaction");
+    hit.on("pointerdown", function (event) {
+      seekToScale(event); root.querySelector("#mfd-timeline").setPointerCapture(event.pointerId);
+    });
+    hit.on("pointermove", function (event) {
+      if (event.buttons & 1) seekToScale(event);
+    });
+    tlSvg.append("line").attr("id", "mfd-playhead")
+      .attr("y1", TM.t).attr("y2", TM.t + bandH)
+      .attr("class", "tl-guide");
+  }
+  function seekToScale(event) {
+    const svg = root.querySelector("#mfd-timeline");
+    const pt = svg.createSVGPoint();
+    pt.x = event.clientX; pt.y = event.clientY;
+    const ctm = svg.getScreenCTM().inverse();
+    const local = pt.matrixTransform(ctm);
+    const f = Math.round(fScale.invert(local.x));
+    setFrame(Math.max(0, Math.min(DATA.nFrames - 1, f)));
+  }
+
+  // ---- 每帧渲染 ----
+  let current = 0;
+  function drawFrame(f, updateSlider) {
+    current = f;
+    if (updateSlider !== false) slider.value = f;
+    frameLabel.textContent = String(f).padStart(3, "0") + " / " + (DATA.nFrames - 1);
+    const occ = occAt(f);
+    occBadge.textContent = occ.c3 && occ.c5 ? "全遮挡" :
+      occ.c3 ? "C3 被挡 · C5 接续" : occ.c5 ? "C5 被挡" : "双路正常";
+    occBadge.style.background = occ.c3 && occ.c5 ? cssVar("--red") :
+      occ.c3 ? cssVar("--orange") : "transparent";
+    occBadge.style.color = (occ.c3) ? cssVar("--background") : cssVar("--muted-foreground");
+    occBadge.style.opacity = occ.c3 ? 0.85 : 1;
+
+    const showTruth = truthToggle.checked;
+    const dropsG = mapSvg.select("#mfd-drops");
+    const trailsG = mapSvg.select("#mfd-trails");
+    dropsG.selectAll("*").remove();
+    trailsG.selectAll("*").remove();
+    const details = [];
+
+    DATA.tracks.forEach(function (tr, ti) {
+      const st = tr.states.find(s => s[0] === f);
+      const col = cssVar(seriesVar[ti]);
+      // 尾迹：当前帧及之前的实测位置
+      const seen = tr.states.filter(s => s[0] <= f && s[1] === 2 && s[2] !== null);
+      if (seen.length > 1) {
+        trailsG.append("path")
+          .attr("class", "trail")
+          .attr("stroke", col)
+          .attr("d", d3.line()(seen.map(s => [xScale(s[2]), yScale(s[3])])));
+      }
+      const truth = truthAt(tr.dropIdx, f);
+      if (showTruth) {
+        const g = dropsG.append("g").attr("class", "truth-mark");
+        const tx = xScale(truth[0]), ty = yScale(truth[1]);
+        g.append("line").attr("x1", tx - 4).attr("x2", tx + 4).attr("y1", ty).attr("y2", ty);
+        g.append("line").attr("x1", tx).attr("x2", tx).attr("y1", ty - 4).attr("y2", ty + 4);
+      }
+      let xy = null, statusName = "unknown", srcs = "—";
+      if (st) {
+        statusName = STATUS_NAME[st[1]];
+        xy = st[2] !== null ? [st[2], st[3]] : (statusName !== "unknown" ? truth : null);
+        srcs = st[4] || "—";
+      }
+      if (xy) {
+        const isObs = statusName === "observed";
+        const isUnk = statusName === "unknown";
+        const c = dropsG.append("circle")
+          .attr("cx", xScale(xy[0])).attr("cy", yScale(xy[1]))
+          .attr("r", 8)
+          .attr("fill", isUnk ? cssVar("--muted-foreground")
+            : (isObs ? col : "transparent"))
+          .attr("fill-opacity", isUnk ? 0.55 : 1)
+          .attr("stroke", isUnk ? "none" : col)
+          .attr("stroke-width", 2)
+          .attr("stroke-dasharray", statusName === "predicted" ? "3,2" : null)
+          .attr("class", "cursor-interaction")
+          .attr("data-tooltip", tr.name + " (" + tr.tid + ") " + statusName +
+                " @(" + xy[0].toFixed(1) + ", " + xy[1].toFixed(1) + ") mm · 来源 " + srcs);
+        dropsG.append("text").attr("x", xScale(xy[0]) + 11)
+          .attr("y", yScale(xy[1]) - 8).attr("font-size", "11px")
+          .text(tr.name + "·" + (isUnk ? "unknown" : srcs));
+      } else {
+        dropsG.append("text").attr("x", xScale(truth[0]) + 11)
+          .attr("y", yScale(truth[1]) - 8).attr("font-size", "11px")
+          .attr("fill", cssVar("--muted-foreground"))
+          .text(tr.name + "·未知");
+      }
+      details.push(tr.name + " " + statusName +
+        (xy ? " (" + xy[0].toFixed(1) + ", " + xy[1].toFixed(1) + ")mm" : "") +
+        " 来源 " + srcs);
+    });
+    detailEl.textContent = "帧 " + f + " · " + details.join(" ｜ ");
+    const ph = tlSvg.select("#mfd-playhead");
+    if (!ph.empty()) ph.attr("x1", fScale(f)).attr("x2", fScale(f));
+  }
+
+  // ---- 播放 ----
+  let timer = null;
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; }
+    playBtn.textContent = "播放";
+    playBtn.setAttribute("aria-pressed", "false");
+  }
+  playBtn.addEventListener("click", function () {
+    if (timer) { stopPlay(); return; }
+    if (current >= DATA.nFrames - 1) setFrame(0);
+    playBtn.textContent = "暂停";
+    playBtn.setAttribute("aria-pressed", "true");
+    timer = setInterval(function () {
+      const nxt = current + 1;
+      if (nxt >= DATA.nFrames) { stopPlay(); return; }
+      setFrame(nxt);
+    }, 80);
+  });
+  function setFrame(f) { drawFrame(f, true); }
+  slider.addEventListener("input", function () { stopPlay(); setFrame(+slider.value); });
+  truthToggle.addEventListener("change", function () { drawFrame(current, false); });
+
+  const ro = new ResizeObserver(function () { sizeMap(); sizeTimeline(); });
+  ro.observe(mapWrap);
+  ro.observe(root);
+  sizeMap();
+  sizeTimeline();
+  setFrame(0);
+})();
+</script>

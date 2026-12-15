@@ -1,0 +1,8 @@
+numpy
+opencv-python
+scipy
+matplotlib
+onnxruntime
+pillow
+pytest
+# optional: pywin32 (only for scripts/create_shortcut.py)

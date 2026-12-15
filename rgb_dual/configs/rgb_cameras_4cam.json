@@ -1,0 +1,36 @@
+{
+  "backend": "auto",
+  "request": {
+    "width": 1280,
+    "height": 720,
+    "fps": 15.0,
+    "fourcc": "MJPG"
+  },
+  "cameras": {
+    "C1": {
+      "index": 0,
+      "role": "environment",
+      "mount": "fixed",
+      "orientation": "northwest_oblique"
+    },
+    "C2": {
+      "index": 1,
+      "role": "environment",
+      "mount": "fixed",
+      "orientation": "northeast_oblique"
+    },
+    "C3": {
+      "index": 2,
+      "role": "environment",
+      "mount": "fixed",
+      "orientation": "southwest_oblique"
+    },
+    "C4": {
+      "index": 3,
+      "role": "end_effector",
+      "mount": "robot_end_effector",
+      "orientation": "southeast_oblique",
+      "pose": null
+    }
+  }
+}

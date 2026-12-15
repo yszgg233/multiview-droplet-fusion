@@ -1,0 +1,148 @@
+# 设备盘点草稿，不是可执行的采集配置。
+# null 表示待核实；user_confirmed 表示用户确认持有，本次未检查在线状态。
+# CA050、CS200 按用户提供的名称记录，完整型号及规格尚未核实。
+# C1-C4 安装位置与职责沿用此前项目分工；本次用户补充的是设备组成。
+# 2026-10-30：增加证据字段与序列号绑定策略；仍无实机探测结果。
+#   探测方法：在采集机运行 python scripts/probe_devices.py --out configs/device_probe_<日期>.json
+#   回填原则：只填脚本/机身标签能证明的值；推测写进 notes，不写进 model/serial。
+# 2026-10-30 用户补充：MV-CA050-11UC 与 MV-CA050-12GC 均有、数量充足、可按任务更换；
+#   计算条件只有一台 GTX 1650 Ti 机器。接口选择见 docs/实施路线与第一步操作_20261030.md §2.2。
+schema_version: 1
+status: inventory_draft
+updated: "2026-10-30"
+
+available_models:
+  MV-CA050-11UC:
+    interface_family: "USB3.0（按海康命名规则 U=USB3；以机身标签/MVS 枚举为准）"
+    color: "彩色（C）"
+    quantity: "充足（用户 2026-10-30 确认）"
+    preferred_for: ["C3/C5 固定视角（无多网口时）", "台架调试、备用"]
+    evidence: "原工程 hik_camera.py:2 注释；规格未实测"
+  MV-CA050-12GC:
+    interface_family: "GigE（按海康命名规则 G=GigE；以机身标签/MVS 枚举为准）"
+    color: "彩色（C）"
+    quantity: "充足（用户 2026-10-30 确认）"
+    preferred_for: ["C3/C5/C6 固定视角（有 ≥2 千兆网口或交换机时）"]
+    evidence: "用户提供的型号；规格未实测"
+
+model_selection_rule: "第一版 C3 与 C5 用同型号同镜头；不混用 USB3/GigE 做同步采集，除非已验证时钟与触发。"
+
+
+cameras:
+  C1:
+    name: "环境 RGB"
+    status: user_confirmed
+    online_status: unverified
+    mount: fixed
+    role: global_scene
+    model: null
+    model_source: null
+    serial_number: null
+    interface: null
+    image_size_px: null
+    fps: null
+    chip_fov_mm: null
+    timestamp_source: null
+    calibration_file: null
+    notes: "UVC 链路（原上位机 cv2.VideoCapture 索引）；索引与型号待探测。"
+  C2:
+    name: "末端 RGB"
+    status: user_confirmed
+    online_status: unverified
+    mount: robot_end_effector
+    role: pipette_alignment
+    model: null
+    model_source: null
+    serial_number: null
+    interface: null
+    image_size_px: null
+    fps: null
+    chip_fov_mm: null
+    timestamp_source: null
+    calibration_file: null
+    notes: "随臂移动；标定必须带采集时刻位姿，不能外推到其他姿态。"
+  C3:
+    name: "海康 CA050（芯片上方固定低倍通路）"
+    status: user_confirmed
+    online_status: unverified
+    mount: fixed
+    role: primary_droplet_observation
+    manufacturer: "海康（用户提供）"
+    model: "CA050"
+    full_model: null
+    candidate_models: ["MV-CA050-11UC", "MV-CA050-12GC"]
+    selected_model: null
+    model_source: "原工程 hik_camera.py:2 注释写作 MV-CA050-11UC；机身标签与 MVS 枚举待核实"
+    serial_number: null
+    interface: null
+    image_size_px: null
+    fps: null
+    chip_fov_mm: null
+    timestamp_source: null
+    calibration_file: null
+    notes: "现有 yolo11n_lm_drop.onnx 按“低倍镜”训练（2048² 输入、单类 droplet）；需用户确认低倍镜即 C3。"
+  C4:
+    name: "CS200 高倍镜（末端高倍通路）"
+    status: user_confirmed
+    online_status: unverified
+    mount: robot_end_effector
+    role: cell_confirmation
+    manufacturer: null
+    model: "CS200"
+    full_model: null
+    model_source: null
+    serial_number: null
+    interface: null
+    image_size_px: null
+    fps: null
+    chip_fov_mm: null
+    timestamp_source: null
+    calibration_file: null
+    notes: "厂商、接口、是否海康均未确认；不在本轮融合验收范围内。"
+  C5:
+    name: "建议新增的独立辅助视角"
+    status: proposed
+    mount: proposed_fixed
+    role: auxiliary_droplet_observation
+    model: null
+    candidate_models: ["MV-CA050-11UC", "MV-CA050-12GC"]
+    selected_model: null
+    model_source: null
+    serial_number: null
+    interface: null
+    image_size_px: null
+    fps: null
+    chip_fov_mm: null
+    timestamp_source: null
+    calibration_file: null
+    notes: "侧上方斜视；安装位置与数量由两区覆盖决定，未采购。"
+  C6:
+    name: "候选第二辅助视角"
+    status: proposed
+    mount: proposed_fixed
+    role: auxiliary_droplet_observation
+    model: null
+    model_source: null
+    serial_number: null
+    interface: null
+    image_size_px: null
+    fps: null
+    chip_fov_mm: null
+    timestamp_source: null
+    calibration_file: null
+    notes: "仅在 C5 与 C3 存在共同盲区时评估；不同方位优先，避免同向被同一枪体遮挡。"
+
+# 绑定与运行约定（2026-10-30）
+binding:
+  hik_policy: "序列号是唯一稳定的角色绑定键；枚举序号会随插拔变化，不能作为角色依据。"
+  hik_role_map: {}          # 探测后填写，例如 "DA1234567": "C3"
+  uvc_policy: "记录 OpenCV 索引与设备名；若索引漂移，需在上位机配置中显式绑定。"
+  open_checks: "打开后核对型号与序列号；不匹配应报错，不得静默使用。"
+
+probe:
+  script: "scripts/probe_devices.py"
+  last_run: null            # 探测日期
+  output: null              # configs/device_probe_<日期>.json
+  hik_enum_verifies: ["model", "serial", "user_defined_name", "transport", "ip"]
+  uvc_verifies: ["opencv_index", "width", "height", "fps_reported", "fourcc"]
+  not_verified: ["多台海康同时取流", "硬件触发/时间戳", "实际视场与工作距离"]

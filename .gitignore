@@ -1,0 +1,24 @@
+# 数据与产物（不随仓库分发）
+data/
+outputs/
+models/*.onnx
+models/manifest.md
+third_party/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 探测结果与临时文件
+configs/device_probe_*.json
+*.tmp

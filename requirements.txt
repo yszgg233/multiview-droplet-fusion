@@ -1,0 +1,10 @@
+# 采集/开发主环境（Python 3.10–3.12）依赖 —— GPU/采集机安装用
+#   pip install -r requirements.txt
+# 仅覆盖采集、标定、融合、指标与单测；学习型环境（torch/mmcv，EarlyBird/
+# μDropAI 用）另建 Python 3.10 环境，现在不装、不进本文件。
+numpy
+opencv-python
+scipy
+matplotlib
+onnxruntime      # CPU 版即可；检测基线在 GPU 机器上先跑 CPU 推理
+pytest

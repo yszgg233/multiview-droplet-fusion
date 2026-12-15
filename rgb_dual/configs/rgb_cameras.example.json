@@ -1,0 +1,22 @@
+{
+  "backend": "auto",
+  "request": {
+    "width": 1280,
+    "height": 720,
+    "fps": 15.0,
+    "fourcc": "MJPG"
+  },
+  "cameras": {
+    "C1": {
+      "index": 0,
+      "role": "environment",
+      "mount": "fixed"
+    },
+    "C2": {
+      "index": 1,
+      "role": "end_effector",
+      "mount": "robot_end_effector",
+      "pose": null
+    }
+  }
+}
