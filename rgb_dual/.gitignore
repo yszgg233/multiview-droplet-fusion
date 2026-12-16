@@ -1,0 +1,3 @@
+# models/ 整目录忽略（权重不随仓库分发），与根 .gitignore 同一策略；
+# 若需在 rgb_dual/models/ 保留说明占位文件，仿照根目录用 !models/README.md 反选
+models/*

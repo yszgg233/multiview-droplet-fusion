@@ -98,8 +98,7 @@ scripts/             CLI 工具
 ├── replay_session.py    会话回放/导出
 ├── analyze_offsets.py   会话时间质量报告
 ├── coverage_table.py    条件覆盖表（区域×遮挡×可用视角）
-├── host_app.py          上位机启动器
-└── viz_template.html    可视化模板
+└── host_app.py          上位机启动器（--smoke 冒烟）
 
 tests/               8 个测试文件（133 项：129 通过 + 4 跳过@无模型环境）
 configs/             camera_inventory.yaml（设备盘点草稿模板，序列号字段均为空）
@@ -123,8 +122,10 @@ python scripts/run_sim_demo.py
 # 产物在 outputs/sim/<session_id>/ 与 outputs/figures/（已在 .gitignore 中）
 ```
 
-可选：自备检测模型放到 `models/yolo11n_lm_drop.onnx` 后可运行
-`scripts/run_detector.py` / 上位机检测页；模型约定（输入 1×3×2048×2048、
+可选：自备检测模型后运行 `scripts/run_detector.py` / 上位机检测页。仓库不
+分发权重，`models/` 目录仅含说明占位 `models/README.md`（其余文件被
+`.gitignore` 忽略）；将权重放到 `models/yolo11n_lm_drop.onnx`（目录已存在，
+若被清理可 `mkdir models` 重建）即可。模型约定（输入 1×3×2048×2048、
 单类 droplet、ultralytics 原始导出布局嗅探）见 `src/mvf/perception.py` 头部说明。
 
 海康相机采集（可选）：安装海康 MVS SDK 后 `python scripts/probe_devices.py`

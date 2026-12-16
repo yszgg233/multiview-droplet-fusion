@@ -1,8 +1,10 @@
 # 数据与产物（不随仓库分发）
 data/
 outputs/
-models/*.onnx
-models/manifest.md
+# models/ 整目录忽略，仅保留说明占位文件 models/README.md 入库
+# （rgb_dual/models/ 由 rgb_dual/.gitignore 单独覆盖）
+models/*
+!models/README.md
 third_party/
 
 # Python

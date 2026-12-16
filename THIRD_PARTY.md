@@ -31,6 +31,8 @@ onnxruntime / pytest 均为各自上游的独立开源许可（BSD / Apache-2.0 
 
 ## 4. 数据
 
-本仓库不包含任何实验数据、录像或标注。`data/`、`outputs/`、`models/`
-均被 `.gitignore` 排除。仿真演示（`scripts/run_sim_demo.py`）使用程序合成
-数据，不构成实验证据。
+本仓库不包含任何实验数据、录像或标注。`data/`、`outputs/` 被 `.gitignore`
+整目录排除；`models/` 下所有文件同样被忽略（`models/*`），仅保留说明占位
+文件 `models/README.md` 入库（`!models/README.md` 反选）；`rgb_dual/models/`
+由其自身的 `rgb_dual/.gitignore` 覆盖。仿真演示（`scripts/run_sim_demo.py`）
+使用程序合成数据，不构成实验证据。
