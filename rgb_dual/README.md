@@ -24,6 +24,20 @@
 - **独立子工作区**：与仓库主工作区（`src/mvf/`，含海康 MVS SDK 封装 `hik_camera`）完全隔离，仅依赖通用 OpenCV RGB 设备与纯 Python 核心算法，不引入 `MvImport`。
 - **数据目录约定**：实机采集数据应位于 `data/raw/`（本仓库不分发，已被 `.gitignore` 排除），测试与演示脚本产物隔离于 `outputs/sim/` 或临时目录，严禁污染原始数据。
 
+### 双 mvf 包的代码边界（`src/mvf/` vs `rgb_dual/src/mvf/`）
+
+两个工作区各有一个 `mvf` 包，同源但已分叉。同名模块现状（以内容对比为准，2026-12）：
+
+| 类别 | 模块 | 维护约定 |
+| :--- | :--- | :--- |
+| 内容一致 | `chip.py`、`geometry.py`、`schema.py`、`timecheck.py` | 与主工作区保持同步：任一侧修改后手动同步到另一侧 |
+| 已分叉 | `__init__.py`、`api.py`、`fusion.py`、`gui.py`、`metrics.py`、`perception.py`、`replay.py`、`simulate.py` | 各自独立演进；修复通用缺陷时需**手动镜像**到另一侧 |
+| 仅主工作区 | `hik_camera.py`（海康 MVS SDK 封装） | 本工作区不存在，也严禁引入 |
+| 仅本工作区 | `rgb_camera.py`、`session_tools.py` | — |
+
+> 注：两侧文件历史换行不一致（CRLF/LF 混合），仓库根 `.gitattributes` 已统一为 LF；
+> 对比同名模块内容时请先归一化换行（如 `diff <(tr -d '\r' < a) <(tr -d '\r' < b)`）。
+
 ### 环境依赖
 - Python 3.10+
 - 核心依赖：`opencv-python`, `numpy`, `onnxruntime`, `matplotlib`, `pillow`, `pytest`

@@ -1,0 +1,8 @@
+# 统一文本文件换行：仓库内与检出均为 LF。
+# （历史上主工作区 src/ 多为 CRLF、rgb_dual 多为 LF；自此不再产生混合换行。
+#  已跟踪文件会在下次 add/重新检出时按此归一化。）
+* text=auto eol=lf
+
+# 二进制文件显式声明（text=auto 通常也能识别）
+*.png binary
+*.ico binary

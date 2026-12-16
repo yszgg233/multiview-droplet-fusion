@@ -198,12 +198,16 @@ def test_four_camera_cross_occlusion_fusion_never_drops_tracking():
 
 
 def test_four_camera_gui_preview_labels():
+    # 只在 Tkinter 不可用/无显示环境时跳过；其他异常（真实回归）应让测试失败
     try:
         import tkinter
         from mvf.gui import HostApp
+    except ImportError as e:
+        pytest.skip(f"tkinter 不可用: {e}")
+    try:
         app = HostApp()
-    except Exception as e:
-        pytest.skip(f"Tkinter 不可用: {e}")
+    except tkinter.TclError as e:
+        pytest.skip(f"无法创建 Tk 窗口（无显示环境）: {e}")
     assert tuple(app.preview_labels) == ("C1", "C2", "C3", "C4")
     assert app.acquisition is None
     app.close()

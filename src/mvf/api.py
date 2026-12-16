@@ -23,7 +23,8 @@ from pathlib import Path
 
 import numpy as np
 
-from mvf.metrics import longest_interruption_s  # noqa: F401
+from mvf.metrics import (longest_interruption_s,  # noqa: F401
+                         state_truthfulness_violations)
 from mvf.schema import (CameraRecord, FramePacket, SessionMeta,  # noqa: F401
                         write_jsonl)
 
@@ -707,4 +708,5 @@ def sim_demo(out_dir=None):
             "err_median_mm": round(float(np.median(errs)), 3) if errs else None,
             "longest_interruption_s": round(
                 longest_interruption_s(result.states), 2),
-            "violations": 0}
+            "violations": len(state_truthfulness_violations(
+                result.states, res["annotations"]))}

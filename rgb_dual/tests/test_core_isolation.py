@@ -17,8 +17,10 @@ def test_local_core_has_no_mvs_dependency():
 
 
 @pytest.mark.skipif(
-    not (ROOT / "models" / "yolo11n_lm_drop.onnx").is_file(),
-    reason="检测模型权重不随仓库分发；用户自备 models/yolo11n_lm_drop.onnx 后此测试生效",
+    not ((ROOT / "models" / "yolo11n_lm_drop.onnx").is_file()
+         and (ROOT / "models" / "manifest.md").is_file()),
+    reason="检测模型权重与 manifest.md 不随仓库分发；用户自备 models/yolo11n_lm_drop.onnx"
+           " 与 models/manifest.md 后此测试生效",
 )
 def test_model_hash_matches_local_manifest():
     import hashlib

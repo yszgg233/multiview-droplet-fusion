@@ -145,6 +145,8 @@ python scripts/host_app.py                                 # GUI（--smoke 冒�
 ```
 
 详见 `rgb_dual/README.md`（Windows 下也可双击 `rgb_dual/启动上位机.bat`）。
+两个工作区的 `mvf` 包同源但已分叉——哪些模块保持一致、哪些已独立演进、修改时如何
+手动镜像，见 `rgb_dual/README.md` 的"双 mvf 包的代码边界"一节。
 
 ## 7. 局限与路线
 

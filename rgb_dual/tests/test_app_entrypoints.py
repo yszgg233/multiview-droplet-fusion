@@ -29,12 +29,16 @@ def test_all_cli_help_exits_zero():
 
 
 def test_gui_can_be_constructed_without_camera():
+    # 只在 Tkinter 不可用/无显示环境时跳过；其他异常（真实回归）应让测试失败
     try:
         import tkinter
         from mvf.gui import HostApp
+    except ImportError as e:
+        pytest.skip(f"tkinter 不可用: {e}")
+    try:
         app = HostApp()
-    except Exception as e:
-        pytest.skip(f"Tkinter 不可用: {e}")
+    except tkinter.TclError as e:
+        pytest.skip(f"无法创建 Tk 窗口（无显示环境）: {e}")
     assert tuple(app.tabs) == ("采集", "回放", "标定检测", "融合", "帮助")
     assert tuple(app.preview_labels) == ("C1", "C2", "C3", "C4")
     assert app.acquisition is None
@@ -42,12 +46,16 @@ def test_gui_can_be_constructed_without_camera():
 
 
 def test_gui_probe_devices_thread_safe_and_updates_ui(monkeypatch):
+    # 只在 Tkinter 不可用/无显示环境时跳过；其他异常（真实回归）应让测试失败
     try:
         import tkinter
         from mvf.gui import HostApp
+    except ImportError as e:
+        pytest.skip(f"tkinter 不可用: {e}")
+    try:
         app = HostApp()
-    except Exception as e:
-        pytest.skip(f"Tkinter 不可用: {e}")
+    except tkinter.TclError as e:
+        pytest.skip(f"无法创建 Tk 窗口（无显示环境）: {e}")
 
     # 模拟快速 probe_cameras 返回 0, 1 可用
     import mvf.gui as gui_mod

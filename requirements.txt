@@ -2,9 +2,10 @@
 #   pip install -r requirements.txt
 # 仅覆盖采集、标定、融合、指标与单测；学习型环境（torch/mmcv，EarlyBird/
 # μDropAI 用）另建 Python 3.10 环境，现在不装、不进本文件。
-numpy
-opencv-python
-scipy
-matplotlib
-onnxruntime      # CPU 版即可；检测基线在 GPU 机器上先跑 CPU 推理
-pytest
+# 版本界限为兼容性区间（开发验证于 2026-12）：下界=可用旧版，上界=未验证的大版本。
+numpy>=1.24,<3
+opencv-python>=4.8,<6
+scipy>=1.10,<2
+matplotlib>=3.7,<4
+onnxruntime>=1.16,<2      # CPU 版即可；检测基线在 GPU 机器上先跑 CPU 推理
+pytest>=7.2,<10

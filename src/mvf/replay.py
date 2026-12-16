@@ -117,7 +117,10 @@ def read_raw_frame(pkt: FramePacket, session_dir) -> np.ndarray:
                 candidates.append(Path(parent) / rel)
                 break
     candidates.append(Path(session_dir) / Path(rel).name)
-    candidates.append(Path(session_dir) / rel.split("/")[-2] / Path(rel).name)
+    parts = rel.split("/")
+    if len(parts) >= 2:
+        # 兼容 "…/<相机>/<文件名>" 结构：用相机目录名再试一次
+        candidates.append(Path(session_dir) / parts[-2] / Path(rel).name)
     path = next((c for c in candidates if c.is_file()), None)
     if path is None:
         raise ReplayError(f"帧文件不存在: 尝试过 {[str(c) for c in candidates]}")

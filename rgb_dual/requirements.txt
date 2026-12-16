@@ -1,8 +1,9 @@
-numpy
-opencv-python
-scipy
-matplotlib
-onnxruntime
-pillow
-pytest
+# 版本界限为兼容性区间（开发验证于 2026-12），与主工作区 requirements.txt 保持一致
+numpy>=1.24,<3
+opencv-python>=4.8,<6
+scipy>=1.10,<2
+matplotlib>=3.7,<4
+onnxruntime>=1.16,<2
+pillow>=10,<13
+pytest>=7.2,<10
 # optional: pywin32 (only for scripts/create_shortcut.py)
