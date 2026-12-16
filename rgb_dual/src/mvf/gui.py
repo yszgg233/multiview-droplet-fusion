@@ -484,7 +484,7 @@ class HostApp:
 
         ttk.Label(f1, text="匹配模式:").pack(side=tk.LEFT, padx=4)
         self.fuse_mode_combo = ttk.Combobox(
-            f1, values=["b4_fusion", "b2_union", "b2_intersect"], width=12, state="readonly"
+            f1, values=["b4_fusion", "b2_best"], width=12, state="readonly"
         )
         self.fuse_mode_combo.set("b4_fusion")
         self.fuse_mode_combo.pack(side=tk.LEFT, padx=2)

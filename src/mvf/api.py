@@ -517,7 +517,8 @@ def load_H(calib_id):
 # ---------------------------------------------------------------------------
 # 检测
 # ---------------------------------------------------------------------------
-def run_detection(session_dir, camera_id, conf=0.25, max_frames=0, calib_id=None):
+def run_detection(session_dir, camera_id, conf=0.25, max_frames=0, calib_id=None,
+                  model_path=None):
     """对会话某路跑液滴检测基线。
 
     有 calib_id → data/processed/<sid>/<cam>/observations.jsonl（schema 合法的
@@ -530,7 +531,9 @@ def run_detection(session_dir, camera_id, conf=0.25, max_frames=0, calib_id=None
     from mvf.replay import load_session, read_raw_frame
     from mvf.schema import Observation
 
-    model = PROJECT_ROOT / "models" / "yolo11n_lm_drop.onnx"
+    # model_path 可覆盖默认模型；相对路径按 PROJECT_ROOT 解析，绝对路径直通
+    model = (Path(model_path) if model_path
+             else PROJECT_ROOT / "models" / "yolo11n_lm_drop.onnx")
     try:
         det = DropletDetector(model, conf=conf)
     except Exception as e:

@@ -184,6 +184,10 @@ def fuse_observations(session_id, obs_by_cam, pkt_by_cam,
     anchor_cam: 锚定相机（默认取帧数最多的一路）；其帧序列即融合节拍。
     """
     cfg = cfg or FusionConfig()
+    # 未知 match_mode 早期拒绝，避免静默落到 b4_fusion 分支（FusionError 是 ValueError 子类）
+    if cfg.match_mode not in ("b2_best", "b4_fusion"):
+        raise FusionError(
+            f"未知匹配模式 {cfg.match_mode!r}（仅支持 b2_best / b4_fusion）")
     if not isinstance(obs_by_cam, dict) or not obs_by_cam:
         raise FusionError("obs_by_cam 必须是非空 {camera_id: [Observation]}")
     missing = [c for c in obs_by_cam if c not in pkt_by_cam]

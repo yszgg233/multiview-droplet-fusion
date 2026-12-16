@@ -115,6 +115,8 @@ pip install -r requirements.txt
 
 # 单元测试（无检测模型时模型相关用例自动 skip，其余全部执行）
 python -m pytest tests -q
+# 注：根目录 pytest 只覆盖主工作区测试（pytest.ini 已排除 rgb_dual）；
+# rgb_dual 子工作区的测试需进入 rgb_dual/ 目录后运行 python -m pytest tests -q
 
 # 仿真端到端演示（无需相机、无需模型）
 python scripts/run_sim_demo.py

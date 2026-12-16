@@ -87,7 +87,7 @@ python scripts/host_app.py
 | **1. 采集** | 设备探测、参数设置 (分辨率/FPS/编解码)、双路实时预览、C2 末端位姿录入、会话录制 | **单所有者独占**：开始采集前自动关闭预览，避免同一相机被多处占用；C2 pose 严格默认为空，禁止编造默认位姿。 |
 | **2. 回放** | 会话加载、基于 `time_alignment_rows` 逐拍对齐浏览、双路缩略图对比 | **诚实时间呈现**：若某一拍对应相机无帧，界面如实显示“缺帧 (无对应帧)”，绝不用旧帧冒充同拍。 |
 | **3. 标定检测** | 去畸变点集单应拟合 (`fit_calibration`)、独立留出验证、YOLOv11 ONNX 液滴检测 (`run_detection`) | 仅允许 `image_undistorted` 点集；显示模型 SHA256 哈希；带标定时转换为全局芯片坐标 `chip_xy_mm`。 |
-| **4. 融合** | 显式锚点相机 (`C1`/`C2`) 与模式 (`b4_fusion`/`b2_union` 等) 选择、逐拍滑块、芯片 2D Canvas 轨迹与状态展示 | 区分 `observed`（实心蓝/实线）、`predicted`（空心橙/虚线）、`unknown`（灰色/无坐标）三态，真实反映遮挡与接续。 |
+| **4. 融合** | 显式锚点相机 (`C1`/`C2`) 与模式 (`b4_fusion`/`b2_best`) 选择、逐拍滑块、芯片 2D Canvas 轨迹与状态展示 | 区分 `observed`（实心蓝/实线）、`predicted`（空心橙/虚线）、`unknown`（灰色/无坐标）三态，真实反映遮挡与接续。 |
 | **5. 帮助** | 系统设计原则与现场安全边界说明 | 包含设备索引、时间戳机制、C2 移动位姿约束、仿真边界等核心现场要求。 |
 
 ---
@@ -122,6 +122,6 @@ python scripts/host_app.py
 ```bash
 cd rgb_dual
 pip install -r requirements.txt
-python -m pytest tests -q        # 无模型时相关用例自动 skip
+python -m pytest tests -q        # 无模型时相关用例自动 skip（rgb_dual 测试须在 rgb_dual/ 内运行，仓库根 pytest 只跑主工作区测试）
 python scripts/run_demo.py --out outputs/sim --seed 7 --cameras 4   # 仿真演示
 ```

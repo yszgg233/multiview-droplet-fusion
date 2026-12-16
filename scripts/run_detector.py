@@ -32,6 +32,11 @@ def main(argv=None):
 
     session = Path(args.session_dir)
     cams = [args.camera] if args.camera else None
+    # 相对路径按项目根解析，绝对/以 / 或 \ 开头的路径直通（与默认值 "models/..." 口径一致）
+    model = Path(args.model)
+    s = str(model)
+    if not model.is_absolute() and not s.startswith(("/", "\\")):
+        model = PROJECT_ROOT / model
     # 单相机时直接调用；全相机时按会话内相机逐路跑
     from mvf.replay import load_session
     s = load_session(session)
@@ -39,7 +44,10 @@ def main(argv=None):
     for cam in cam_list:
         rep = api.run_detection(str(session), cam, conf=args.conf,
                                 max_frames=args.max_frames,
-                                calib_id=args.calib)
+                                calib_id=args.calib, model_path=model)
+        if not rep.get("ok"):
+            print(f"{cam}: 检测失败 - {rep.get('error', rep)}", file=sys.stderr)
+            sys.exit(1)
         mark = "observations.jsonl（可融合）" if rep["schema_valid"]             else "detector_debug.jsonl（调试）"
         print(f"{cam}: {rep['n_frames']} 帧 → {rep['n_obs']} 检出 → "
               f"{rep['file']} [{mark}]")
